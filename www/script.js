@@ -98,7 +98,7 @@ function preencherDadosTooltip(dados, statusEl, luzEl, trancaEl, temp1El, temp2E
     statusEl.innerText = "Online";
     statusEl.style.color = "#16a34a";
     luzEl.innerText = dados.luz ? "Ligada" : "Desligada";
-    trancaEl.innerText = dados.tranca === "destrancado" ? "Destrancada" : "Trancada";
+    trancaEl.innerText = dados.tranca === "trancado" ? "Destrancada" : "Trancada";
     if (temp1El && dados.ar1) temp1El.innerText = `${Math.round(dados.ar1.temperatura)}°C`;
     if (temp2El && dados.ar2) temp2El.innerText = `${Math.round(dados.ar2.temperatura)}°C`;
 }

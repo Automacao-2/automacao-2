@@ -21,12 +21,8 @@ if (nomeSala) {
     document.title = `${tituloFormatado} - Automação IFRJ`;
 }
 
-// Recupera IPs manuais caso .local falhe na rede atual
-const chaveHosts = `hosts_${tituloFormatado}`;
-let hostsSalvos = JSON.parse(localStorage.getItem(chaveHosts)) || {};
-
-let IP_ESP32 = hostsSalvos.ip || configSalaAtual?.ip || "http://esp32-sala05.local";
-let IP_ESP32_CAM = hostsSalvos.cam || configSalaAtual?.cam || "http://cam-sala05.local:81/stream";
+let IP_ESP32 = configSalaAtual?.ip || "http://esp32-sala05.local";
+let IP_ESP32_CAM = configSalaAtual?.cam || "http://cam-sala05.local:81/stream";
 
 // 2. Recuperação do estado do localStorage de forma segura no escopo global
 const statusSalvo = JSON.parse(localStorage.getItem(tituloFormatado));
@@ -65,27 +61,6 @@ const luzIcon = document.getElementById("iconLuz");
 
 const connectionStatus = document.getElementById("connectionStatus");
 const statusText = document.getElementById("statusText");
-
-// Permite clicar no badge "Offline" para informar o IP caso .local seja bloqueado pela rede
-if (connectionStatus) {
-    connectionStatus.style.cursor = "pointer";
-    connectionStatus.title = "Clique para definir o IP manual caso o .local não responda";
-    connectionStatus.addEventListener("click", () => {
-        const atual = IP_ESP32.replace(/^https?:\/\//, "");
-        const novo = prompt(`Endereço do ESP32 (${tituloFormatado}):\n(Deixe vazio para voltar ao padrão .local)`, atual);
-        if (novo === null) return;
-        const limpo = novo.trim();
-        if (limpo === "") {
-            delete hostsSalvos.ip;
-            IP_ESP32 = configSalaAtual?.ip || "http://esp32-sala05.local";
-        } else {
-            IP_ESP32 = limpo.startsWith("http") ? limpo : `http://${limpo}`;
-            hostsSalvos.ip = IP_ESP32;
-        }
-        localStorage.setItem(chaveHosts, JSON.stringify(hostsSalvos));
-        atualizarStatus();
-    });
-}
 
 function showToast(message, isError = false) {
     const toast = document.getElementById("toast");
@@ -184,15 +159,15 @@ async function atualizarStatus() {
         const status = await resposta.json();
 
         luzVR = status.luz;
-        portaVR = status.tranca === "destrancado";
+        portaVR = status.tranca === "trancado";
 
         if (status.ar1) {
             ar1VR = status.ar1.ligado;
-            tempAr1 = Math.round(status.ar1.temperatura);
+            tempAr1 = Math.round(status.ar1.temperatura ?? status.ar1.temp ?? 23);
         }
         if (status.ar2) {
             ar2VR = status.ar2.ligado;
-            tempAr2 = Math.round(status.ar2.temperatura);
+            tempAr2 = Math.round(status.ar2.temperatura ?? status.ar2.temp ?? 23);
         }
 
         renderPorta();
@@ -223,7 +198,7 @@ async function abrirPorta() {
     renderPorta();
     salvarEstadoLocal();
     try {
-        await enviarComando("/tranca", { destrancar: portaVR });
+        await enviarComando("/tranca", { destrancar: !portaVR });
         showToast(portaVR ? "Porta destrancada!" : "Porta trancada!");
     } catch (erro) {
         portaVR = !portaVR;
@@ -321,23 +296,7 @@ function monitoramento() {
     const imgStream = document.getElementById("streamCamera");
 
     imgStream.onerror = () => {
-        const atual = IP_ESP32_CAM.replace(/^https?:\/\//, "").replace(":81/stream", "");
-        const novoIp = prompt(
-            `Não foi possível carregar o vídeo em ${IP_ESP32_CAM}.\nDigite o IP da ESP32-CAM (ex: 192.168.43.202) ou deixe vazio para padrão .local:`,
-            atual
-        );
-        if (novoIp === null) return;
-        const limpo = novoIp.trim();
-        if (limpo === "") {
-            delete hostsSalvos.cam;
-            IP_ESP32_CAM = configSalaAtual?.cam || "http://cam-sala05.local:81/stream";
-        } else {
-            const base = limpo.startsWith("http") ? limpo : `http://${limpo}`;
-            IP_ESP32_CAM = base.includes(":81") ? base : `${base}:81/stream`;
-            hostsSalvos.cam = IP_ESP32_CAM;
-        }
-        localStorage.setItem(chaveHosts, JSON.stringify(hostsSalvos));
-        imgStream.src = IP_ESP32_CAM;
+        showToast("Câmera indisponível no momento.", true);
     };
 
     imgStream.src = IP_ESP32_CAM;

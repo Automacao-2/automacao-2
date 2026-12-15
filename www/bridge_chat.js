@@ -498,7 +498,7 @@ function resolverSalaAlvo(textoNormalizado) {
 function sincronizarStorageLocal(nomeSala, statusEsp) {
     if (!nomeSala || !statusEsp) return;
     const estadoAtual = {
-        porta: statusEsp.tranca === 'destrancado',
+        porta: statusEsp.tranca === 'trancado',
         iluminacao: Boolean(statusEsp.luz),
         ar1: [
             Boolean(statusEsp.ar1?.ligado),
@@ -543,7 +543,7 @@ async function enviarPostESP(config, rota, payload) {
 
 function formatarRelatorioStatus(nomeSala, s) {
     const luz = s.luz ? 'Ligada' : 'Desligada';
-    const porta = s.tranca === 'destrancado' ? 'Destrancada' : 'Trancada';
+    const porta = s.tranca === 'trancado' ? 'Destrancada' : 'Trancada';
     const presenca = s.presenca ? 'Detectada' : 'Ausente';
     const ar1 = s.ar1?.ligado ? `Ligado (${Math.round(s.ar1.temperatura)}°C)` : 'Desligado';
     const ar2 = s.ar2?.ligado ? `Ligado (${Math.round(s.ar2.temperatura)}°C)` : 'Desligado';
@@ -602,12 +602,12 @@ async function processarComandoChat(textoBruto) {
     }
 
     if (/^((porta|tranca)\s+(abrir|destrancar)|(abrir|destrancar)\s+(porta|tranca)|destrancar)$/.test(comando)) {
-        await enviarPostESP(config, '/tranca', { destrancar: true });
+        await enviarPostESP(config, '/tranca', { destrancar: false });
         await consultarStatusESP(config).catch(() => {});
         return { executouAcao: true, resposta: `[${config.nome}] Porta destrancada.` };
     }
     if (/^((porta|tranca)\s+(fechar|trancar)|(fechar|trancar)\s+(porta|tranca)|trancar)$/.test(comando)) {
-        await enviarPostESP(config, '/tranca', { destrancar: false });
+        await enviarPostESP(config, '/tranca', { destrancar: true });
         await consultarStatusESP(config).catch(() => {});
         return { executouAcao: true, resposta: `[${config.nome}] Porta trancada.` };
     }

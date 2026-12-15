@@ -5,9 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:exe": "electron-builder --win portable",
-    "android:sync": "npx cap sync android",
-    "android:open": "npx cap open android"
+    "build:exe": "electron-builder --win portable"
   },
   "build": {
     "appId": "br.edu.ifrj.cotur.automacao",
@@ -27,12 +25,7 @@
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.1.8",
-    "@capacitor/cli": "^6.2.0"
-  },
-  "dependencies": {
-    "@capacitor/core": "^6.2.0",
-    "@capacitor/android": "^6.2.0"
+    "electron-builder": "^25.1.8"
   },
   "allowScripts": {
     "electron@33.4.11": true
