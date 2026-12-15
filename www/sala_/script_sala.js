@@ -73,37 +73,37 @@ function showToast(message, isError = false) {
 
 function renderPorta() {
     if (!portaVR) {
-        portaBtn.innerText = "Abrir Porta";
-        portaBtn.classList.remove("active");
-        portaBadge.innerText = "TRANCADA";
-        portaBadge.className = "badge badge-fechada";
-        portaIcon.innerText = "lock";
-        portaIcon.style.color = "var(--danger)";
-    } else {
         portaBtn.innerText = "Fechar Porta";
         portaBtn.classList.add("active");
         portaBadge.innerText = "DESTRANCADA";
         portaBadge.className = "badge badge-aberta";
         portaIcon.innerText = "lock_open";
         portaIcon.style.color = "var(--success)";
+    } else {
+        portaBtn.innerText = "Abrir Porta";
+        portaBtn.classList.remove("active");
+        portaBadge.innerText = "TRANCADA";
+        portaBadge.className = "badge badge-fechada";
+        portaIcon.innerText = "lock";
+        portaIcon.style.color = "var(--danger)";
     }
 }
 
 function renderLuz() {
     if (!luzVR) {
-        luzBtn.innerText = "Ligar Luz";
-        luzBtn.classList.remove("active");
-        luzBadge.innerText = "DESLIGADA";
-        luzBadge.className = "badge badge-desligado";
-        luzIcon.innerText = "lightbulb";
-        luzIcon.style.color = "var(--text-muted)";
-    } else {
         luzBtn.innerText = "Desligar Luz";
         luzBtn.classList.add("active");
         luzBadge.innerText = "LIGADA";
         luzBadge.className = "badge badge-ligado";
         luzIcon.innerText = "lightbulb";
         luzIcon.style.color = "#eab308";
+    } else {
+        luzBtn.innerText = "Ligar Luz";
+        luzBtn.classList.remove("active");
+        luzBadge.innerText = "DESLIGADA";
+        luzBadge.className = "badge badge-desligado";
+        luzIcon.innerText = "lightbulb";
+        luzIcon.style.color = "var(--text-muted)";
     }
 }
 
