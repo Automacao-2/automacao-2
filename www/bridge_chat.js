@@ -502,16 +502,15 @@ function sincronizarStorageLocal(nomeSala, statusEsp) {
         iluminacao: Boolean(statusEsp.luz),
         ar1: [
             Boolean(statusEsp.ar1?.ligado),
-            Math.round(statusEsp.ar1?.temperatura ?? 23)
+            Math.round(statusEsp.ar1?.temperatura ?? statusEsp.ar1?.temp ?? 23)
         ],
         ar2: [
             Boolean(statusEsp.ar2?.ligado),
-            Math.round(statusEsp.ar2?.temperatura ?? 23)
+            Math.round(statusEsp.ar2?.temperatura ?? statusEsp.ar2?.temp ?? 23)
         ]
     };
     localStorage.setItem(nomeSala, JSON.stringify(estadoAtual));
 
-    // Notifica imediatamente a tela da sala caso ela esteja aberta no navegador
     window.dispatchEvent(new CustomEvent('esp32:statusAtualizado', {
         detail: { nomeSala, estado: estadoAtual, statusBruto: statusEsp }
     }));
@@ -543,10 +542,12 @@ async function enviarPostESP(config, rota, payload) {
 
 function formatarRelatorioStatus(nomeSala, s) {
     const luz = s.luz ? 'Ligada' : 'Desligada';
-    const porta = s.tranca === 'trancado' ? 'Destrancada' : 'Trancada';
+    const porta = s.tranca === 'destrancado' ? 'Destrancada' : 'Trancada';
     const presenca = s.presenca ? 'Detectada' : 'Ausente';
-    const ar1 = s.ar1?.ligado ? `Ligado (${Math.round(s.ar1.temperatura)}°C)` : 'Desligado';
-    const ar2 = s.ar2?.ligado ? `Ligado (${Math.round(s.ar2.temperatura)}°C)` : 'Desligado';
+    const temp1 = Math.round(s.ar1?.temperatura ?? s.ar1?.temp ?? 23);
+    const temp2 = Math.round(s.ar2?.temperatura ?? s.ar2?.temp ?? 23);
+    const ar1 = s.ar1?.ligado ? `Ligado (${temp1}°C)` : 'Desligado';
+    const ar2 = s.ar2?.ligado ? `Ligado (${temp2}°C)` : 'Desligado';
 
     return [
         `[${nomeSala}] Status atual:`,

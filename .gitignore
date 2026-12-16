@@ -1,4 +1,14 @@
+# Dependências
 node_modules/
+
+# Builds do Electron e Capacitor
 dist-exe/
+android/
+
+# Arquivos de editor e sistema
 .vscode/
 Thumbs.db
+.DS_Store
+
+# Logs
+*.log

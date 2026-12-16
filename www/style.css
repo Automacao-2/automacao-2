@@ -40,6 +40,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
 }
 
 .brand {
@@ -52,16 +53,18 @@ body {
     height: 48px;
     width: auto;
     object-fit: contain;
+    flex-shrink: 0;
 }
 
 .brand-info h1 {
-    font-size: 2rem;
+    font-size: clamp(1.25rem, 2.5vw, 1.85rem);
     font-weight: 700;
     color: var(--text-main);
+    line-height: 1.2;
 }
 
 .brand-info p {
-    font-size: 1rem;
+    font-size: clamp(0.85rem, 1.5vw, 1rem);
     color: var(--text-muted);
 }
 
@@ -74,8 +77,9 @@ body {
     border-radius: 20px;
     border: 1px solid #bbf7d0;
     color: #166534;
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 500;
+    white-space: nowrap;
 }
 
 .status-dot {
@@ -84,14 +88,16 @@ body {
     background-color: #22c55e;
     border-radius: 50%;
     box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+    flex-shrink: 0;
 }
 
 /* Main */
 .main-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 32px 24px;
+    padding: 28px 24px;
     width: 100%;
+    flex: 1;
 }
 
 .section-title {
@@ -99,20 +105,20 @@ body {
 }
 
 .section-title h2 {
-    font-size: 2rem;
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
     font-weight: 600;
     color: var(--text-main);
 }
 
 .section-title p {
     color: var(--text-muted);
-    font-size: 1.25rem;
+    font-size: clamp(0.95rem, 1.5vw, 1.15rem);
 }
 
 /* Grid de Salas */
 .salas-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 20px;
 }
 
@@ -138,18 +144,19 @@ body {
 }
 
 .sala-card .icon {
-    font-size: 60px;
+    font-size: 56px;
     color: var(--primary);
 }
 
 .sala-name {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--text-main);
+    text-align: center;
 }
 
 .sala-badge {
-    font-size: 1rem;
+    font-size: 0.95rem;
     padding: 4px 12px;
     background-color: #f1f5f9;
     color: var(--text-muted);
@@ -167,7 +174,8 @@ body {
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .view-toggle {
@@ -184,13 +192,14 @@ body {
     gap: 6px;
     background: transparent;
     border: none;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: 8px;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 500;
     color: var(--text-muted);
     cursor: pointer;
     transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .toggle-btn.active {
@@ -233,9 +242,9 @@ body {
 .floor-btn {
     background: transparent;
     border: none;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: 8px;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 500;
     color: var(--text-muted);
     cursor: pointer;
@@ -265,43 +274,46 @@ body {
     border-color: #0284c7;
 }
 
-/* Planta e Hotspots Corrigidos */
+/* Planta e Hotspots Responsivos (ancorados exatamente à imagem) */
 .campus-map-wrapper {
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 20px;
+    padding: 16px;
     box-shadow: var(--shadow);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: auto;
 }
 
 .map-container {
     position: relative;
-    width: 100%;
-    max-height: 700px;
-    overflow: hidden;
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
     border-radius: var(--radius-md);
     background-color: #f1f5f9;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    line-height: 0;
 }
 
 .campus-map-img {
-    width: 100%;
-    height: auto;
-    max-height: 650px;
-    object-fit: contain;
     display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 650px;
+    height: auto;
+    border-radius: var(--radius-md);
 }
 
-/* Ajuste limpo para as caixas de texto não vazarem */
 .sala-hotspot {
     position: absolute;
     transform: translate(-50%, -50%);
     cursor: pointer;
     z-index: 10;
     transition: transform 0.2s ease;
-    max-width: 110px; 
+    max-width: clamp(64px, 10vw, 110px);
+    line-height: 1.15;
 }
 
 .sala-hotspot:hover {
@@ -313,27 +325,27 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    min-height: 32px;
-    padding: 4px 8px;
+    min-width: clamp(24px, 3vw, 32px);
+    min-height: clamp(24px, 3vw, 32px);
+    padding: clamp(2px, 0.5vw, 4px) clamp(5px, 0.8vw, 8px);
     background-color: var(--primary);
     color: white;
     font-weight: 700;
-    font-size: 0.8rem;
-    border-radius: 12px;
+    font-size: clamp(0.68rem, 1.1vw, 0.8rem);
+    border-radius: 10px;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
     border: 2px solid white;
     text-align: center;
-    line-height: 1.15;
+    line-height: 1.1;
     white-space: normal;
     word-break: break-word;
 }
 
 .hotspot-pin.lab {
     background-color: #0284c7;
-    font-size: 0.7rem;
-    padding: 5px 8px;
-    border-radius: 10px;
+    font-size: clamp(0.55rem, 0.95vw, 0.7rem);
+    padding: clamp(3px, 0.5vw, 5px) clamp(4px, 0.8vw, 8px);
+    border-radius: 8px;
 }
 
 .sala-hotspot:hover .hotspot-pin {
@@ -354,12 +366,13 @@ body {
     border-radius: var(--radius-md);
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
     z-index: 1000;
-    width: 220px;
+    width: 230px;
+    max-width: calc(100vw - 24px);
     pointer-events: none;
 }
 
 .map-tooltip h4 {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--text-main);
     margin-bottom: 8px;
@@ -368,7 +381,7 @@ body {
 }
 
 .map-tooltip p {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     color: var(--text-muted);
     margin-bottom: 4px;
 }
@@ -381,7 +394,7 @@ body {
 .tip-hint {
     display: block;
     margin-top: 8px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--primary);
     font-weight: 600;
     text-align: center;
@@ -390,19 +403,49 @@ body {
     border-radius: 4px;
 }
 
+/* Responsividade Mobile / Tablet */
 @media (max-width: 768px) {
+    .app-header {
+        padding: 12px 16px;
+    }
     .header-container {
         flex-direction: column;
         align-items: flex-start;
-        gap: 16px;
+        gap: 12px;
     }
     .header-actions {
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-start;
+    }
+    .main-container {
+        padding: 20px 16px;
     }
     .section-header-flex {
         flex-direction: column;
         align-items: flex-start;
+    }
+    .floor-toggle, .view-toggle {
+        width: 100%;
+    }
+    .floor-btn, .toggle-btn {
+        flex: 1;
+        justify-content: center;
+    }
+    .salas-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+    }
+    .sala-card {
+        padding: 18px 12px;
+    }
+    .sala-card .icon {
+        font-size: 44px;
+    }
+    .sala-name {
+        font-size: 1.05rem;
+    }
+    .campus-map-wrapper {
+        padding: 10px;
     }
 }
 

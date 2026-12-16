@@ -1,7 +1,7 @@
 const TEMP_MIN = 16;
 const TEMP_MAX = 30;
+const COOLDOWN_COMANDO_MS = 6500; // Ignora polling antigo logo após enviar comando
 
-// 1. Tratamento da URL, configuração da sala e definição de 'tituloFormatado'
 const parametros = new URLSearchParams(window.location.search);
 const nomeSala = parametros.get('sala');
 
@@ -24,29 +24,38 @@ if (nomeSala) {
 let IP_ESP32 = configSalaAtual?.ip || "http://esp32-sala05.local";
 let IP_ESP32_CAM = configSalaAtual?.cam || "http://cam-sala05.local:81/stream";
 
-// 2. Recuperação do estado do localStorage de forma segura no escopo global
+// Recuperação segura do estado salvo
 const statusSalvo = JSON.parse(localStorage.getItem(tituloFormatado));
 
-// Declaração global das variáveis de estado da sala
-let portaVR = statusSalvo ? statusSalvo.porta : false;
-let luzVR = statusSalvo ? statusSalvo.iluminacao : false;
+let portaVR = statusSalvo ? Boolean(statusSalvo.porta) : false;
+let luzVR = statusSalvo ? Boolean(statusSalvo.iluminacao) : false;
 
-let ar1VR = statusSalvo ? statusSalvo.ar1[0] : false;
-let tempAr1 = statusSalvo ? statusSalvo.ar1[1] : 23;
+let ar1VR = statusSalvo?.ar1 ? Boolean(statusSalvo.ar1[0]) : false;
+let tempAr1 = statusSalvo?.ar1 ? Number(statusSalvo.ar1[1]) : 23;
 let timerTemp1 = null;
 
-let ar2VR = statusSalvo ? statusSalvo.ar2[0] : false;
-let tempAr2 = statusSalvo ? statusSalvo.ar2[1] : 23;
+let ar2VR = statusSalvo?.ar2 ? Boolean(statusSalvo.ar2[0]) : false;
+let tempAr2 = statusSalvo?.ar2 ? Number(statusSalvo.ar2[1]) : 23;
 let timerTemp2 = null;
 
-// Função auxiliar para salvar o estado atual no localStorage da sala específica
+// Controle de concorrência e proteção contra reset elétrico do ESP32
+let ultimoComandoEm = 0;
+let ultimoEstadoDesejado = statusSalvo || null;
+let recuperandoReset = false;
+
+function marcarComandoRecente() {
+    ultimoComandoEm = Date.now();
+}
+
 function salvarEstadoLocal() {
     const estadoAtual = {
         porta: portaVR,
         iluminacao: luzVR,
         ar1: [ar1VR, tempAr1],
-        ar2: [ar2VR, tempAr2]
+        ar2: [ar2VR, tempAr2],
+        atualizadoEm: Date.now()
     };
+    ultimoEstadoDesejado = estadoAtual;
     localStorage.setItem(tituloFormatado, JSON.stringify(estadoAtual));
 }
 
@@ -90,7 +99,7 @@ function renderPorta() {
 }
 
 function renderLuz() {
-    if (!luzVR) {
+    if (luzVR) {
         luzBtn.innerText = "Desligar Luz";
         luzBtn.classList.add("active");
         luzBadge.innerText = "LIGADA";
@@ -133,17 +142,20 @@ function renderAr(id) {
 }
 
 async function enviarComando(rota, corpo) {
+    marcarComandoRecente();
     try {
         const resposta = await fetch(`${IP_ESP32}${rota}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(corpo)
+            body: JSON.stringify(corpo),
+            signal: AbortSignal.timeout(4000)
         });
 
         if (!resposta.ok) {
             const dados = await resposta.json().catch(() => ({}));
             throw new Error(dados.erro || `HTTP ${resposta.status}`);
         }
+        marcarComandoRecente();
         setConexaoStatus(true);
     } catch (erro) {
         setConexaoStatus(false);
@@ -151,22 +163,93 @@ async function enviarComando(rota, corpo) {
     }
 }
 
+// Detecta se o ESP32 reiniciou sozinho (voltando tudo para o padrão de boot)
+function esp32SofreuResetDeBoot(statusEsp) {
+    if (!ultimoEstadoDesejado) return false;
+
+    const espNoPadraoDeFabrica =
+        statusEsp.luz === false &&
+        statusEsp.tranca === "trancado" &&
+        statusEsp.ar1?.ligado === false &&
+        Math.round(statusEsp.ar1?.temp ?? statusEsp.ar1?.temperatura ?? 23) === 23 &&
+        statusEsp.ar2?.ligado === false &&
+        Math.round(statusEsp.ar2?.temp ?? statusEsp.ar2?.temperatura ?? 23) === 23;
+
+    const haviaAlgoAtivoOuDiferente =
+        ultimoEstadoDesejado.iluminacao === true ||
+        ultimoEstadoDesejado.porta === false ||
+        ultimoEstadoDesejado.ar1?.[0] === true ||
+        ultimoEstadoDesejado.ar1?.[1] !== 23 ||
+        ultimoEstadoDesejado.ar2?.[0] === true ||
+        ultimoEstadoDesejado.ar2?.[1] !== 23;
+
+    return espNoPadraoDeFabrica && haviaAlgoAtivoOuDiferente;
+}
+
+async function restaurarEstadoAposQuedaESP() {
+    if (recuperandoReset || !ultimoEstadoDesejado) return;
+    recuperandoReset = true;
+    marcarComandoRecente();
+
+    try {
+        if (ultimoEstadoDesejado.iluminacao) {
+            await enviarComando("/luz", { ligar: true });
+        }
+        if (!ultimoEstadoDesejado.porta) {
+            await enviarComando("/tranca", { destrancar: true });
+        }
+        if (ultimoEstadoDesejado.ar1?.[0]) {
+            await enviarComando("/ar", {
+                id: 1,
+                ligar: true,
+                temperatura: ultimoEstadoDesejado.ar1[1]
+            });
+        }
+        if (ultimoEstadoDesejado.ar2?.[0]) {
+            await enviarComando("/ar", {
+                id: 2,
+                ligar: true,
+                temperatura: ultimoEstadoDesejado.ar2[1]
+            });
+        }
+        showToast("ESP32 reiniciou — estado da sala restaurado!");
+    } catch (_) {
+        // Se falhar, mantém a UI local e tenta na próxima sincronização
+    } finally {
+        recuperandoReset = false;
+    }
+}
+
 async function atualizarStatus() {
-    if (timerTemp1 || timerTemp2) return;
+    // Não sobrescreve a tela enquanto o usuário ajusta temperatura ou logo após um comando
+    if (timerTemp1 || timerTemp2 || recuperandoReset) return;
+    if (Date.now() - ultimoComandoEm < COOLDOWN_COMANDO_MS) return;
+
+    const inicioRequisicao = Date.now();
 
     try {
         const resposta = await fetch(`${IP_ESP32}/status`, { signal: AbortSignal.timeout(3000) });
         const status = await resposta.json();
 
-        luzVR = status.luz;
+        // Descarta a resposta se um comando foi enviado enquanto o fetch estava em andamento
+        if (ultimoComandoEm > inicioRequisicao || timerTemp1 || timerTemp2) return;
+
+        // Se a placa reiniciou por pico de energia, restaura o estado em vez de resetar o site
+        if (esp32SofreuResetDeBoot(status)) {
+            setConexaoStatus(true);
+            await restaurarEstadoAposQuedaESP();
+            return;
+        }
+
+        luzVR = Boolean(status.luz);
         portaVR = status.tranca === "trancado";
 
         if (status.ar1) {
-            ar1VR = status.ar1.ligado;
+            ar1VR = Boolean(status.ar1.ligado);
             tempAr1 = Math.round(status.ar1.temperatura ?? status.ar1.temp ?? 23);
         }
         if (status.ar2) {
-            ar2VR = status.ar2.ligado;
+            ar2VR = Boolean(status.ar2.ligado);
             tempAr2 = Math.round(status.ar2.temperatura ?? status.ar2.temp ?? 23);
         }
 
@@ -175,11 +258,9 @@ async function atualizarStatus() {
         renderAr(1);
         renderAr(2);
         setConexaoStatus(true);
-        
         salvarEstadoLocal();
     } catch (erro) {
         setConexaoStatus(false);
-        console.warn("Falha na sincronização com o ESP32:", erro);
     }
 }
 
@@ -199,7 +280,7 @@ async function abrirPorta() {
     salvarEstadoLocal();
     try {
         await enviarComando("/tranca", { destrancar: !portaVR });
-        showToast(portaVR ? "Porta destrancada!" : "Porta trancada!");
+        showToast(!portaVR ? "Porta destrancada!" : "Porta trancada!");
     } catch (erro) {
         portaVR = !portaVR;
         renderPorta();
@@ -254,6 +335,7 @@ async function ligarAr(id) {
 }
 
 function mudarTemp(id, delta) {
+    marcarComandoRecente();
     if (id === 1) {
         tempAr1 = Math.min(TEMP_MAX, Math.max(TEMP_MIN, tempAr1 + delta));
         renderAr(1);
@@ -270,7 +352,7 @@ function mudarTemp(id, delta) {
             } finally {
                 timerTemp1 = null;
             }
-        }, 500);
+        }, 600);
     } else {
         tempAr2 = Math.min(TEMP_MAX, Math.max(TEMP_MIN, tempAr2 + delta));
         renderAr(2);
@@ -287,7 +369,7 @@ function mudarTemp(id, delta) {
             } finally {
                 timerTemp2 = null;
             }
-        }, 500);
+        }, 600);
     }
 }
 
@@ -333,6 +415,7 @@ window.addEventListener('esp32:statusAtualizado', (event) => {
     const { nomeSala: salaAtualizada, estado } = event.detail || {};
     if (!estado || salaAtualizada !== tituloFormatado) return;
 
+    marcarComandoRecente();
     portaVR = estado.porta;
     luzVR = estado.iluminacao;
     ar1VR = estado.ar1[0];
@@ -344,6 +427,7 @@ window.addEventListener('esp32:statusAtualizado', (event) => {
     renderLuz();
     renderAr(1);
     renderAr(2);
+    salvarEstadoLocal();
     setConexaoStatus(true);
 });
 

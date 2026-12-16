@@ -62,7 +62,6 @@ async function mostrarTooltip(event, nomeAmbiente) {
     atualizarPosicaoTooltip(event);
     tooltip.style.display = "block";
 
-    // Converte "Sala 01" -> "1" ou mantém "Laboratório de..."
     const chaveSala = nomeAmbiente.startsWith("Sala ")
         ? String(parseInt(nomeAmbiente.replace("Sala ", ""), 10))
         : nomeAmbiente;
@@ -80,7 +79,7 @@ async function mostrarTooltip(event, nomeAmbiente) {
     statusEl.style.color = "#64748b";
 
     try {
-        const res = await fetch(`${config.ip}/status`, { signal: AbortSignal.timeout(1500) });
+        const res = await fetch(`${config.ip}/status`, { signal: AbortSignal.timeout(2000) });
         const dados = await res.json();
         cacheStatusMapa[chaveSala] = { timestamp: agora, dados };
         preencherDadosTooltip(dados, statusEl, luzEl, trancaEl, temp1El, temp2El);
@@ -98,9 +97,18 @@ function preencherDadosTooltip(dados, statusEl, luzEl, trancaEl, temp1El, temp2E
     statusEl.innerText = "Online";
     statusEl.style.color = "#16a34a";
     luzEl.innerText = dados.luz ? "Ligada" : "Desligada";
-    trancaEl.innerText = dados.tranca === "trancado" ? "Destrancada" : "Trancada";
-    if (temp1El && dados.ar1) temp1El.innerText = `${Math.round(dados.ar1.temperatura)}°C`;
-    if (temp2El && dados.ar2) temp2El.innerText = `${Math.round(dados.ar2.temperatura)}°C`;
+    trancaEl.innerText = dados.tranca === "destrancado" ? "Destrancada" : "Trancada";
+
+    if (temp1El && dados.ar1) {
+        const t1 = Math.round(dados.ar1.temperatura ?? dados.ar1.temp ?? 23);
+        const st1 = dados.ar1.ligado ? `${t1}°C (Ligado)` : `${t1}°C (Desligado)`;
+        temp1El.innerText = st1;
+    }
+    if (temp2El && dados.ar2) {
+        const t2 = Math.round(dados.ar2.temperatura ?? dados.ar2.temp ?? 23);
+        const st2 = dados.ar2.ligado ? `${t2}°C (Ligado)` : `${t2}°C (Desligado)`;
+        temp2El.innerText = st2;
+    }
 }
 
 function atualizarPosicaoTooltip(event) {
